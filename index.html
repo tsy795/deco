@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DecoTV - 免费在线视频搜索与观看平台</title>
+    <meta name="description" content="DecoTV是一个免费的在线视频搜索平台，无广告、安全，提供来自多个视频源的内容搜索与观看服务，无需注册即可使用。基于 LibreTV 二次创作，致敬原作者。">
+    <meta name="keywords" content="在线视频,免费视频,视频搜索,电影,电视剧,DecoTV,LibreTV 二创">
+    <meta name="author" content="DecoTV Team (derived from LibreTV)">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="image/site-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="image/site-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="image/site-icon.png">
+    <link rel="manifest" href="manifest.json">
+    
+    <script src="libs/tailwindcss.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css?v=0.2.0">
+    <link rel="stylesheet" href="css/index.css?v=0.2.0">
+    <link rel="stylesheet" href="css/neon-effects.css?v=0.2.0">
+    <script defer src="js/effects.js"></script>
+</head>
+<body class="page-bg text-white">
+    <!-- 左上角历史记录按钮 -->
+    <div class="fixed top-4 left-4 z-50">
+        <button onclick="toggleHistory(event)" class="panel-toggle-btn history-toggle-btn" aria-label="观看历史">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- 右上角按钮组 - 对称布局 -->
+    <div class="fixed top-4 right-4 z-50 flex gap-6">
+        <!-- 主题切换按钮 -->
+        <button onclick="toggleTheme()" class="panel-toggle-btn theme-toggle-btn" aria-label="切换主题" title="切换暗夜/明亮模式">
+            <svg class="w-5 h-5 theme-icon-sun hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            </svg>
+            <svg class="w-5 h-5 theme-icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+            </svg>
+        </button>
+        
+        <!-- 设置按钮 -->
+        <button onclick="toggleSettings(event)" class="panel-toggle-btn settings-toggle-btn" aria-label="打开设置">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- 观看历史面板 - 恢复美化版本 -->
+    <div id="historyPanel" class="history-panel" aria-label="观看历史" aria-hidden="true">
+        <button onclick="closeHistoryPanel()" class="panel-close-btn">×</button>
+        <div class="p-4">
+            <h3 class="text-xl font-bold mb-4" style="font-family: 'Exo 2', sans-serif; background: linear-gradient(45deg, #00ffff, #ff0080); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">📺 观看历史</h3>
+            
+            <div id="historyList" class="mb-4">
+                <div class="text-center text-gray-500 py-8">暂无观看记录</div>
+            </div>
+            
+            <!-- 快捷按钮区域 -->
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <button onclick="resetToHome()" class="glass-nav-btn">
+                    🏠 首页
+                </button>
+                <button onclick="showRandomRecommendations()" class="glass-nav-btn">
+                    🎲 随机推荐
+                </button>
+                <button onclick="showPopularMovies()" class="glass-nav-btn">
+                    🔥 热门影片
+                </button>
+            </div>
+                
+            <!-- 添加最近搜索记录部分 -->
+            <div id="recentSearches" class="mt-6 flex flex-wrap justify-center gap-2" aria-label="最近搜索记录">
+                <!-- 这里会动态插入最近的搜索记录 -->
+            </div>
+            
+            <div class="mt-4 text-center sticky bottom-0 pb-2 pt-2 glass-card">
+                <button onclick="clearViewingHistory()" class="neon-btn w-full text-sm">
+                    🗑️ 清空历史记录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置面板 - 恢复美化版本 -->
+    <div id="settingsPanel" class="settings-panel" aria-label="设置" aria-hidden="true">
+        <button onclick="closeSettingsPanel()" class="panel-close-btn">×</button>
+        <div class="p-4">
+            <h3 class="text-xl font-bold mb-4" style="font-family: 'Exo 2', sans-serif; background: linear-gradient(45deg, #00ffff, #ff0080); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">⚙️ 设置面板</h3>
+            
+            <!-- 数据源设置区域 -->
+            <div class="glass-card p-4 mb-4">
+                <label class="block text-sm font-medium text-gray-400 mb-4 pb-2 border-b border-gray-600" style="font-family: 'Exo 2', sans-serif;">🔗 数据源设置</label>
+                
+                <!-- 批量操作按钮 -->
+                <div class="flex space-x-2 mb-4">
+                    <button onclick="selectAllAPIs(true)" class="glass-nav-btn text-xs">全选</button>
+                    <button onclick="selectAllAPIs(false)" class="glass-nav-btn text-xs">全不选</button>
+                    <button onclick="selectAllAPIs(true, true)" class="glass-nav-btn text-xs">全选普通资源</button>
+                </div>
+                
+                <!-- API选择区域 -->
+                <div class="max-h-40 overflow-y-auto glass-card p-3 mb-4">
+                    <div id="apiCheckboxes">
+                        <!-- 这里将动态插入API复选框 -->
+                    </div>
+                </div>
+                
+                <!-- API信息显示 -->
+                <div class="text-xs text-gray-400 flex justify-between items-center">
+                    <span>已选API数量：<span id="selectedApiCount" class="text-cyan-400 font-semibold">0</span></span>
+                    <span id="siteStatus" class="ml-2"></span>
+                </div>
+            </div>
+            
+            <!-- 自定义API管理区域 -->
+            <div class="glass-card p-4 mb-4">
+                <div class="flex justify-between items-center mb-3">
+                    <label class="block text-sm font-medium text-gray-400 pb-2 border-b border-gray-600 flex-1" style="font-family: 'Exo 2', sans-serif;">🔧 自定义API</label>
+                    <button onclick="showAddCustomApiForm()" class="glass-nav-btn w-8 h-8 rounded-full text-center text-lg ml-2 flex-shrink-0">+</button>
+                </div>
+                <div id="customApisList" class="max-h-32 overflow-y-auto mb-3">
+                    <!-- 自定义API将显示在这里 -->
+                </div>
+                
+                <!-- 添加自定义API表单 (默认隐藏) -->
+                <div id="addCustomApiForm" class="hidden mt-3 glass-card p-3">
+                    <input type="text" id="customApiName" placeholder="API名称" class="glass-input w-full mb-2 text-sm" autocomplete="off">
+                    <input type="text" id="customApiUrl" placeholder="https://abc.com" class="glass-input w-full mb-2 text-sm" autocomplete="off">
+                    <input type="text" id="customApiDetail" placeholder="detail地址（可选）" class="glass-input w-full mb-2 text-sm" autocomplete="off">
+                    <div class="flex items-center mb-3">
+                        <input type="checkbox" id="customApiIsAdult" class="form-checkbox h-4 w-4 text-pink-500 bg-transparent border border-gray-400">
+                        <label for="customApiIsAdult" class="ml-2 text-xs text-pink-400">黄色资源站</label>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="addCustomApi()" class="neon-btn text-xs flex-1">添加</button>
+                        <button onclick="cancelAddCustomApi()" class="glass-nav-btn text-xs flex-1">取消</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 功能开关区域 -->
+            <div class="glass-card p-4 mb-4">
+                <label class="block text-sm font-medium text-gray-400 mb-4 pb-2 border-b border-gray-600" style="font-family: 'Exo 2', sans-serif;">🎛️ 功能开关</label>
+                
+                <!-- 黄色内容过滤开关 -->
+                <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-700">
+                    <div class="flex-1 pr-4">
+                        <label class="text-sm font-medium text-gray-300 block">黄色内容过滤</label>
+                        <p class="text-xs text-gray-500 mt-1">过滤"伦理片"等黄色内容</p>
+                    </div>
+                    <div class="relative inline-block w-12 align-middle select-none flex-shrink-0">
+                        <input type="checkbox" id="yellowFilterToggle" class="opacity-0 absolute w-full h-full cursor-pointer z-10">
+                        <div class="toggle-bg bg-gray-600 w-12 h-6 rounded-full transition-colors duration-300 ease-in-out"></div>
+                        <div class="toggle-dot absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform duration-300 ease-in-out"></div>
+                    </div>
+                </div>
+                
+                <!-- 广告过滤开关 -->
+                <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-700">
+                    <div class="flex-1 pr-4">
+                        <label class="text-sm font-medium text-gray-300 block">分片广告过滤</label>
+                        <p class="text-xs text-gray-500 mt-1">关闭可减少旧版浏览器卡顿</p>
+                    </div>
+                    <div class="relative inline-block w-12 align-middle select-none flex-shrink-0">
+                        <input type="checkbox" id="adFilterToggle" class="opacity-0 absolute w-full h-full cursor-pointer z-10">
+                        <div class="toggle-bg bg-gray-600 w-12 h-6 rounded-full transition-colors duration-300 ease-in-out"></div>
+                        <div class="toggle-dot absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform duration-300 ease-in-out"></div>
+                    </div>
+                </div>
+                
+                <!-- 豆瓣热门开关 -->
+                <div class="flex items-center justify-between">
+                    <div class="flex-1 pr-4">
+                        <label class="text-sm font-medium text-gray-300 block">豆瓣热门推荐</label>
+                        <p class="text-xs text-gray-500 mt-1">首页显示豆瓣热门影视内容</p>
+                    </div>
+                    <div class="relative inline-block w-12 align-middle select-none flex-shrink-0">
+                        <input type="checkbox" id="doubanToggle" class="opacity-0 absolute w-full h-full cursor-pointer z-10">
+                        <div class="toggle-bg bg-gray-600 w-12 h-6 rounded-full transition-colors duration-300 ease-in-out"></div>
+                        <div class="toggle-dot absolute w-5 h-5 bg-white rounded-full top-0.5 left-0.5 transition-transform duration-300 ease-in-out"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 一般功能区域 -->
+            <div class="glass-card p-4">
+                <label class="block text-sm font-medium text-gray-400 mb-4 pb-2 border-b border-gray-600" style="font-family: 'Exo 2', sans-serif;">🛠️ 一般功能</label>
+                <button onclick="importConfig()" class="neon-btn w-full mb-3 text-sm">📥 导入配置</button>
+                <button onclick="exportConfig()" class="neon-btn w-full mb-3 text-sm">📤 导出配置</button>
+                <button onclick="clearLocalStorage()" class="neon-btn w-full text-sm">🗑️ 清除Cookie</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 flex flex-col h-screen hero-section hero-scanlines gradient-top-border">
+        <div class="flex-1 flex flex-col">
+            <!-- DecoTV 霓虹标题 -->
+            <header class="text-center mb-8">
+                <div class="deco-logo mb-4">
+                    DecoTV
+                </div>
+                <p class="text-xl text-gray-300 font-light" style="font-family: 'Exo 2', sans-serif; letter-spacing: 2px;">
+                    🎬 自由观影 • 畅享精彩 • 无限可能 🎬
+                </p>
+                <div class="mt-4 text-sm text-gray-500" style="font-family: 'Exo 2', sans-serif;">
+                    基于 <span class="text-cyan-400">LibreTV</span> 二次创作 • 致敬原作者
+                </div>
+            </header>
+            
+
+            <div id="searchArea" class="flex-1 flex flex-col items-center justify-center">
+                <div class="neon-search-container">
+                    <input type="text" 
+                           id="searchInput" 
+                           class="neon-search-box" 
+                           placeholder="🔍 探索无限精彩，搜索你喜欢的视频..." 
+                           autocomplete="off"
+                           aria-label="视频搜索框"
+                           oninput="toggleClearButton()">
+                    
+                    <button onclick="search()" 
+                            class="neon-search-btn" 
+                            aria-label="搜索按钮">
+                        搜索
+                    </button>
+                    
+                    <!-- 清空按钮 -->
+                    <button id="clearSearchInput" 
+                            class="absolute right-16 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white hidden transition-colors"
+                            onclick="clearSearchInput()"
+                            aria-label="清空搜索框"
+                            title="清空搜索框">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- 快捷按钮区域 -->
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    <button onclick="resetToHome()" class="glass-nav-btn">
+                        🏠 首页
+                    </button>
+                    <button onclick="showRandomRecommendations()" class="glass-nav-btn">
+                        🎲 随机推荐
+                    </button>
+                    <button onclick="showPopularMovies()" class="glass-nav-btn">
+                        🔥 热门影片
+                    </button>
+                </div>
+                    
+                <!-- 添加最近搜索记录部分 -->
+                <div id="recentSearches" class="mt-6 flex flex-wrap justify-center gap-2" aria-label="最近搜索记录">
+                    <!-- 这里会动态插入最近的搜索记录 -->
+                </div>
+            </div>
+            
+            <!-- 豆瓣热门推荐区域: 默认隐藏，现在位于搜索区域下方，调整宽度 -->
+            <div id="doubanArea" class="w-full my-8 hidden">
+                <div class="mx-auto max-w-screen-xl px-2">
+                    <!-- 改进标题和标签区域布局 -->
+                    <div class="mb-4">
+                        <!-- 标题和刷新按钮一行 -->
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center">
+                                <h2 class="text-xl font-bold text-white mr-4">豆瓣热门</h2>
+                                <!-- 添加电影/电视剧切换开关 -->
+                                <div class="flex items-center bg-[#222] rounded-full p-1">
+                                    <button id="douban-movie-toggle" class="px-3 py-1 text-sm rounded-full bg-pink-600 text-white">电影</button>
+                                    <button id="douban-tv-toggle" class="px-3 py-1 text-sm rounded-full text-gray-300 hover:text-white">电视剧</button>
+                                </div>
+                            </div>
+                            <button id="douban-refresh" class="text-sm px-3 py-1 bg-pink-600 hover:bg-pink-700 text-white rounded-lg flex items-center gap-1">
+                                <span>换一批</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                            </button>
+                        </div>
+                        <!-- 分类标签独立成行，添加滚动支持以适应移动设备 -->
+                        <div class="overflow-x-auto pb-2">
+                            <div id="douban-tags" class="flex space-x-2 min-w-max"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 推荐内容 -->
+                    <div id="douban-results" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3"></div>
+                </div>
+            </div>
+            
+            <!-- 搜索结果：初始隐藏 -->
+            <div id="resultsArea" class="w-full hidden">
+                <div class="mx-auto max-w-7xl px-4"> 
+                    <div class="glass-card p-6 mb-6">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-xl font-semibold text-white" style="font-family: 'Exo 2', sans-serif;">搜索结果</h3>
+                            <div class="neon-tag">
+                                <span id="searchResultsCount">0</span> 个结果
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 视频网格布局 -->
+                    <div id="results" class="video-grid">
+                        <!-- 结果将在这里动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚区域 -->
+    <footer class="footer mt-12 py-8 border-t border-gray-800 relative">
+        <div class="glass-card mx-4 p-6">
+            <div class="container mx-auto">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <div class="mb-6 md:mb-0 text-center md:text-left">
+                        <div class="flex items-center justify-center md:justify-start mb-2">
+                            <svg class="w-8 h-8 mr-3 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="text-2xl font-bold" style="font-family: 'Orbitron', monospace; background: linear-gradient(45deg, #00ffff, #ff0080); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">DecoTV</span>
+                        </div>
+                        <p class="text-gray-400 text-sm" style="font-family: 'Exo 2', sans-serif;">
+                            © 2025 DecoTV - 🎬 自由观影，畅享精彩 🎬
+                        </p>
+                        <p class="text-gray-500 text-xs mt-1">
+                            基于 <span class="text-cyan-400">LibreTV</span> 二次创作 • 致敬原作者
+                        </p>
+                    </div>
+                    
+                    <div class="text-center md:text-right">
+                        <p class="text-gray-400 text-sm max-w-md mb-3" style="font-family: 'Exo 2', sans-serif;">
+                            ⚠️ 免责声明：本站仅为视频搜索工具，不存储、上传或分发任何视频内容。
+                            所有视频均来自第三方API接口。如有侵权，请联系相关内容提供方。
+                        </p>
+                        <div class="flex justify-center md:justify-end space-x-4">
+                            <a href="about.html" class="glass-nav-btn text-xs">📖 关于我们</a>
+                            <a href="about.html" class="glass-nav-btn text-xs">🔒 隐私政策</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 详情模态框 -->
+    <div id="modal" class="fixed inset-0 bg-black/95 hidden flex items-center justify-center transition-opacity duration-300 z-40">
+        <div class="glass-modal p-8 rounded-2xl w-11/12 max-w-4xl max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-6 flex-none">
+                <h2 id="modalTitle" class="text-2xl font-bold break-words pr-4 max-w-[80%]" style="font-family: 'Exo 2', sans-serif; background: linear-gradient(45deg, #00ffff, #ff0080); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;"></h2>
+                <button onclick="closeModal()" class="glass-nav-btn text-xl">&times;</button>
+            </div>
+            <div id="modalContent" class="overflow-auto flex-1 min-h-0">
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 密码验证弹窗 -->
+    <div id="passwordModal" class="fixed inset-0 bg-black/95 hidden items-center justify-center z-[65] transition-opacity duration-300">
+        <div class="glass-modal p-8 rounded-2xl w-11/12 max-w-md max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-6 flex-none">
+                <h2 class="text-2xl font-bold" style="font-family: 'Exo 2', sans-serif; background: linear-gradient(45deg, #00ffff, #ff0080); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">🔐 访问验证</h2>
+            </div>
+            <div class="mb-6">
+                <p class="text-gray-300 mb-4" style="font-family: 'Exo 2', sans-serif;">请输入密码继续访问</p>
+                <form id="passwordForm" onsubmit="handlePasswordSubmit(); return false;">
+                    <input type="text" name="username" id="username" autocomplete="username" style="display:none" tabindex="-1" aria-hidden="true">
+                    <input type="password" id="passwordInput" class="glass-input w-full" placeholder="🔑 密码..." autocomplete="new-password">
+                    <div class="mt-4 w-full flex space-x-4">
+                        <button id="passwordSubmitBtn" type="submit" class="neon-btn flex-1">提交</button>
+                        <button id="passwordCancelBtn" type="button" onclick="hidePasswordModal()" class="glass-nav-btn flex-1">取消</button>
+                    </div>
+                </form>
+                <p id="passwordError" class="text-red-400 mt-2 hidden" style="font-family: 'Exo 2', sans-serif;">❌ 密码错误，请重试</p>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- 版权声明弹窗 -->
+    <div id="disclaimerModal" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-[60]">
+        <div class="bg-[#111] p-8 rounded-lg border border-[#333] w-11/12 max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 class="text-2xl font-bold gradient-text mb-6 text-center">使用声明</h2>
+            <div class="text-gray-300 space-y-4">
+                <p>
+                    欢迎使用 DecoTV（基于 LibreTV 二次创作）。在开始使用前，请您了解并同意以下条款：
+                </p>
+                <p>
+                    <strong class="text-blue-400">服务性质：</strong> DecoTV 仅提供视频搜索服务，不直接提供、存储或上传任何视频内容。所有搜索结果均来自第三方公开接口。
+                </p>
+                <p>
+                    <strong class="text-blue-400">用户责任：</strong> 用户在使用本站服务时，须遵守相关法律法规，不得利用搜索结果从事侵权行为，如下载、传播未经授权的作品等。
+                </p>
+                <p>
+                    <strong class="text-blue-400">广告风险提示：</strong> 本站所有视频均来自第三方采集站，视频中出现的广告与本站无关，请勿相信或点击视频中的任何广告内容，谨防上当受骗。
+                </p>
+            </div>
+            <div class="mt-6 flex justify-center">
+                <button id="acceptDisclaimerBtn" class="px-6 py-3 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-semibold rounded-lg hover:shadow-lg transition-all duration-300">
+                    我已了解并接受
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 错误提示框 -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 opacity-0 -translate-y-full z-50">
+        <p id="toastMessage"></p>
+    </div>
+
+    <!-- 添加 loading 提示框 -->
+    <div id="loading" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50">
+        <div class="bg-[#111] p-8 rounded-lg border border-[#333] flex items-center space-x-4">
+            <div class="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-white text-lg">加载中...</p>
+        </div>
+    </div>
+
+    <!-- JSON-LD 结构化数据 -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "DecoTV",
+        "url": "https://decotv.example/",
+        "description": "免费在线视频搜索与观看平台",
+        "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://decotv.example/?s={search_term_string}",
+            "query-input": "required name=search_term_string"
+        }
+    }
+    </script>
+
+    <!-- 引入纯 JS sha256（HTTP 下依然可用） -->
+    <script src="libs/sha256.min.js"></script>
+    <script>
+        // 保存原始 js‑sha256 实现，避免被 password.js 覆盖
+        window._jsSha256 = window.sha256;
+    </script>
+    <script src="js/config.js"></script>
+    <script src="js/proxy-auth.js"></script>
+    <script src="js/customer_site.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/douban.js"></script>
+    <script src="js/password.js"></script>
+    <script src="js/search.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- PWA 注册 -->
+    <script src="js/pwa-register.js"></script>
+
+    <!-- 环境变量注入脚本 -->
+    <script>
+        // 创建全局环境变量对象
+        window.__ENV__ = window.__ENV__ || {};
+        
+        // 注入服务器端环境变量 (将由服务器端替换)
+        // PASSWORD 变量将在这里被服务器端注入
+        window.__ENV__.PASSWORD = "{{PASSWORD}}";
+    </script>
+
+    <!-- 版本检测脚本 -->
+    <script src="js/version-check.js"></script>
+
+    <!-- 添加弹窗和URL搜索参数处理脚本 -->
+    <script src="js/index-page.js"></script>
+</body>
+</html>
